@@ -1,11 +1,12 @@
 'use client'
 
-import { lazy, Suspense, useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { Button, Chip, Eyebrow, IconDownload, Panel, SectionHeading } from '@/components/ui'
 import ScoreHero from '@/components/report/ScoreHero'
 import CategoryCards from '@/components/report/CategoryCards'
 import FindingsList from '@/components/report/FindingsList'
+import ActionPlanSection from '@/components/report/ActionPlanSection'
 import PerformingWell from '@/components/report/PerformingWell'
 import UtilisationMatrix from '@/components/report/UtilisationMatrix'
 import ExecutiveSummary from '@/components/report/ExecutiveSummary'
@@ -15,6 +16,7 @@ import PdfPreview from '@/components/report/PdfPreview'
 import SectionNav from '@/components/report/SectionNav'
 import { DrillProvider, useDrill } from '@/components/report/Drill'
 import { getStructure, type StructureSpace } from '@/lib/api'
+import { buildActionPlan } from '@/lib/report/action-plan'
 import type { ScanResult } from '@/lib/types'
 
 const TopologyView = lazy(() => import('@/components/three/views').then((m) => ({ default: m.TopologyView })))
@@ -84,6 +86,7 @@ export default function ReportView({
       quality.truncated ||
       quality.listsSampled ||
       quality.tasksScanned < quality.tasksExpected)
+  const actionPlan = useMemo(() => buildActionPlan(result), [result])
 
   useEffect(() => {
     getStructure(scanId, sample)
@@ -238,8 +241,15 @@ export default function ReportView({
           <UtilisationMatrix utilisation={result.utilisation} />
         </section>
 
+        <section id="action-plan" className="mt-16 scroll-mt-[150px]">
+          <SectionHeading index="04" title="Action Plan" hint="Top five actions from the findings" />
+          <div className="mt-7">
+            <ActionPlanSection plan={actionPlan} />
+          </div>
+        </section>
+
         <section id="intelligence" className="mt-16 scroll-mt-[150px]">
-          <SectionHeading index="04" title="Intelligence & configuration" hint="AI on top of a deterministic engine" />
+          <SectionHeading index="05" title="Intelligence & configuration" hint="AI on top of a deterministic engine" />
           <div className="mt-7 space-y-6">
             <ExecutiveSummary summary={result.aiSummary} />
             <RulesTeaser rules={result.rules} />

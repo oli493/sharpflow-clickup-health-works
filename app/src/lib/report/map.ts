@@ -275,6 +275,7 @@ export function toScanResult(input: MapInput): ScanResult {
         severity: f.severity,
         metric,
         metricLabel: label || f.threshold,
+        metricValue: f.metricValue,
         explanation: colonify(copy?.explanation ?? `${f.title} is outside the configured threshold (${f.threshold}).`),
         recommendation: colonify(copy?.recommendation ?? 'Review this area and bring it back within threshold.'),
         affected: explainer?.affected,

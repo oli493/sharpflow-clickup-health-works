@@ -46,6 +46,8 @@ export interface FindingResult {
   severity: Severity
   metric: string
   metricLabel: string
+  /** Raw metric value when available (used by the deterministic Action Plan). */
+  metricValue?: number
   explanation: string
   recommendation: string
   affected?: string

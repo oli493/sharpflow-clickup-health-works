@@ -6,6 +6,7 @@ const sections = [
   { id: 'categories', label: 'Categories' },
   { id: 'structure', label: 'Structure' },
   { id: 'findings', label: 'Findings' },
+  { id: 'action-plan', label: 'Action Plan' },
   { id: 'intelligence', label: 'Intelligence' },
 ]
 

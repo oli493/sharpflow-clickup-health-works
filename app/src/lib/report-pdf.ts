@@ -1,6 +1,7 @@
 import { PDFArray, PDFDict, PDFDocument, PDFName, PDFPage, PDFString, StandardFonts, rgb } from 'pdf-lib'
 import fs from 'node:fs'
 import path from 'node:path'
+import { buildActionPlan } from './report/action-plan'
 import type { ScanResult, Severity } from './types'
 
 const GREEN = rgb(0.09, 0.204, 0.208)
@@ -58,6 +59,7 @@ export async function buildReportPdf(result: ScanResult, opts: ReportPdfOptions 
 
   const wordmark = wordmarkBytes ? await doc.embedPng(wordmarkBytes).catch(() => null) : null
   const badge = badgeBytes ? await doc.embedPng(badgeBytes).catch(() => null) : null
+  const actionPlan = buildActionPlan(result)
 
   const A4: [number, number] = [595.28, 841.89]
   const M = 44
@@ -291,6 +293,56 @@ export async function buildReportPdf(result: ScanResult, opts: ReportPdfOptions 
       ty -= 11
     }
     y = startY - blockH - 10
+  }
+
+  if (actionPlan.items.length > 0) {
+    newPage()
+    sectionTitle('Action Plan')
+    para('The five actions that would move this workspace forward fastest. Ranked deterministically by severity, category weight, affected share and effort. No AI is used in the ranking.', 9, GREY)
+
+    const groups = [
+      { title: 'Quick wins', items: actionPlan.quickWins, color: GREEN2 },
+      { title: 'Strategic fixes', items: actionPlan.strategic, color: MAGENTA },
+    ]
+
+    for (const group of groups) {
+      if (!group.items.length) continue
+      need(34)
+      sectionTitle(group.title, group.color)
+      for (const action of group.items) {
+        need(64)
+        page.drawText(String(action.rank), { x: M, y: y - 13, size: 14, font: bold, color: group.color })
+        page.drawText(action.title, { x: M + 22, y: y - 12, size: 10.4, font: bold, color: GREEN })
+        page.drawText(
+          `${action.category} | ${action.severity.toUpperCase()} | ${action.effort} | ${action.impact} impact`,
+          { x: M + 22, y: y - 24, size: 7.6, font, color: GREY },
+        )
+        y -= 32
+        for (const line of wrap(action.why, 8.2, font, CW - 22)) {
+          need(10)
+          page.drawText(line, { x: M + 22, y: y - 8, size: 8.2, font, color: GREY })
+          y -= 9.5
+        }
+        for (const line of wrap(`Move: ${action.move}`, 8.2, italic, CW - 22)) {
+          need(10)
+          page.drawText(line, { x: M + 22, y: y - 8, size: 8.2, font: italic, color: GREEN2 })
+          y -= 9.5
+        }
+        page.drawText(`Affected: ${action.affected}  |  Owner hint: ${action.ownerHint}`, {
+          x: M + 22,
+          y: y - 8,
+          size: 7.6,
+          font,
+          color: GREY,
+        })
+        if (action.points && action.points !== 'No score penalty') {
+          page.drawText(action.points, { x: M + 22, y: y - 18, size: 7.4, font, color: MAGENTA })
+        }
+        y -= 26
+        page.drawLine({ start: { x: M, y: y + 6 }, end: { x: A4[0] - M, y: y + 6 }, thickness: 0.5, color: LINE })
+        y -= 2
+      }
+    }
   }
 
   rule()
