@@ -39,6 +39,21 @@ describe('deterministic action plan', () => {
     }
   })
 
+  it('keeps both a quick win and a strategic fix when both exist', () => {
+    const base = MOCK_SCAN.findings[0]
+    const findings = [
+      { ...base, id: 'overdue_rate', category: 'Operational Health', severity: 'critical' as const },
+      { ...base, id: 'stale_90plus', category: 'Operational Health', severity: 'high' as const },
+      { ...base, id: 'cf_never_filled', category: 'Data & Governance', severity: 'high' as const },
+      { ...base, id: 'views', category: 'Platform Utilisation', severity: 'medium' as const },
+      { ...base, id: 'ownership_coverage', category: 'Reporting Readiness', severity: 'high' as const },
+      { ...base, id: 'statuses_per_workflow', category: 'Workflow Design', severity: 'low' as const },
+    ]
+    const plan = buildActionPlan({ ...MOCK_SCAN, findings })
+    expect(plan.quickWins.length).toBeGreaterThan(0)
+    expect(plan.strategic.length).toBeGreaterThan(0)
+  })
+
   it('handles a report with no findings', () => {
     const empty: ScanResult = { ...MOCK_SCAN, findings: [], findingsSummary: { critical: 0, high: 0, opportunity: 0, total: 0 } }
     const plan = buildActionPlan(empty)

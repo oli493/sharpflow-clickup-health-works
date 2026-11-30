@@ -200,13 +200,19 @@ export function buildActionPlan(result: ScanResult): ActionPlan {
   const ranked = result.findings.map(rankFinding).sort(byPriority)
   let selected = ranked.slice(0, 5)
 
-  // A plan with no quick win is less useful. If one exists outside the top five,
-  // promote the highest-ranked quick win and keep the overall order deterministic.
-  if (selected.length > 0 && !selected.some((a) => a.effort === 'Quick win')) {
-    const promoted = ranked.slice(5).find((a) => a.effort === 'Quick win')
-    if (promoted) {
-      selected = [...selected.slice(0, 4), promoted].sort(byPriority)
+  // Keep the plan useful as a sales conversation: if the top five are all one
+  // effort type and the other type exists, promote the highest-ranked example.
+  // The order remains deterministic.
+  if (selected.length > 0) {
+    if (!selected.some((a) => a.effort === 'Quick win')) {
+      const promoted = ranked.find((a) => a.effort === 'Quick win' && !selected.includes(a))
+      if (promoted) selected = [...selected.slice(0, 4), promoted]
     }
+    if (!selected.some((a) => a.effort !== 'Quick win')) {
+      const promoted = ranked.find((a) => a.effort !== 'Quick win' && !selected.includes(a))
+      if (promoted) selected = [...selected.slice(0, 4), promoted]
+    }
+    selected = selected.sort(byPriority)
   }
 
   const items = selected.map((action, index) => ({ ...action, rank: index + 1 }))
