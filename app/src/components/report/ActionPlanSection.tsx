@@ -116,51 +116,24 @@ export default function ActionPlanSection({ plan }: { plan: ActionPlan }) {
         </Panel>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        <div>
-          <div className="mb-3 flex items-center justify-between">
-            <div>
-              <div className="font-mono text-[10px] uppercase tracking-widest text-brand-glow">Start here</div>
-              <h3 className="mt-1 font-display text-lg text-txt-primary">Quick wins</h3>
-            </div>
-            <span className="rounded-full border border-brand/30 bg-brand/[0.06] px-3 py-1 font-mono text-[9px] uppercase tracking-widest text-brand-glow">
-              Team can handle
-            </span>
+      <div className="mx-auto max-w-[900px]">
+        <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <div className="font-mono text-[10px] uppercase tracking-widest text-brand-glow">Ranked 1 to 5</div>
+            <h3 className="mt-1 font-display text-lg text-txt-primary">Top actions</h3>
           </div>
-          <div className="space-y-3">
-            {plan.quickWins.length > 0 ? (
-              plan.quickWins.map((action, i) => (
-                <ActionCard key={action.signalKey} action={action} index={i} onDrill={open} />
-              ))
-            ) : (
-              <Panel className="p-4 text-[12px] text-txt-muted">No quick wins in this plan.</Panel>
-            )}
-          </div>
+          <span className="font-mono text-[10px] uppercase tracking-widest text-txt-faint">
+            Quick wins and strategic fixes in ranking order
+          </span>
         </div>
-
-        <div>
-          <div className="mb-3 flex items-center justify-between">
-            <div>
-              <div className="font-mono text-[10px] uppercase tracking-widest text-magenta">Go deeper</div>
-              <h3 className="mt-1 font-display text-lg text-txt-primary">Strategic fixes</h3>
-            </div>
-            <span className="rounded-full border border-magenta/30 bg-magenta/[0.06] px-3 py-1 font-mono text-[9px] uppercase tracking-widest text-magenta">
-              Sharpflow can help
-            </span>
-          </div>
-          <div className="space-y-3">
-            {plan.strategic.length > 0 ? (
-              plan.strategic.map((action, i) => (
-                <ActionCard key={action.signalKey} action={action} index={i} onDrill={open} />
-              ))
-            ) : (
-              <Panel className="p-4 text-[12px] text-txt-muted">No strategic fixes in this plan.</Panel>
-            )}
-          </div>
+        <div className="space-y-3">
+          {plan.items.map((action, i) => (
+            <ActionCard key={action.signalKey} action={action} index={i} onDrill={open} />
+          ))}
         </div>
       </div>
 
-      <div className="mt-6 overflow-hidden rounded-xl2 bg-brand-ink p-6 text-white">
+      <div className="mx-auto mt-6 max-w-[900px] overflow-hidden rounded-xl2 bg-brand-ink p-6 text-white">
         <div className="flex flex-wrap items-center justify-between gap-5">
           <div>
             <div className="font-mono text-[9px] uppercase tracking-widest text-lime">The next step</div>
