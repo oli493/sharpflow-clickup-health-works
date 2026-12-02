@@ -1,9 +1,18 @@
 'use client'
 
+import { useMemo, useState } from 'react'
 import { motion } from 'framer-motion'
-import { Panel } from '../ui'
+import { Button, IconCheck, IconDownload, Panel } from '../ui'
 import { severityMeta } from '../../lib/format'
 import { useDrill } from './Drill'
+import {
+  ACTION_PLAN_FILTERS,
+  actionPlanCsvFilename,
+  actionPlanToChecklist,
+  actionPlanToCsv,
+  filterActionPlan,
+  type ActionPlanFilter,
+} from '../../lib/report/action-plan-export'
 import type { ActionItem, ActionPlan } from '../../lib/report/action-plan'
 
 const CALENDLY = 'https://calendly.com/oli-sharpflowconsulting/clickup-health-discussion'
@@ -83,8 +92,18 @@ function ActionCard({
   )
 }
 
-export default function ActionPlanSection({ plan }: { plan: ActionPlan }) {
+export default function ActionPlanSection({
+  plan,
+  workspaceName,
+}: {
+  plan: ActionPlan
+  workspaceName?: string
+}) {
   const { open } = useDrill()
+  const [filter, setFilter] = useState<ActionPlanFilter>('all')
+  const [copied, setCopied] = useState(false)
+  const [downloaded, setDownloaded] = useState(false)
+  const visible = useMemo(() => filterActionPlan(plan, filter), [plan, filter])
 
   if (plan.items.length === 0) {
     return (
@@ -94,6 +113,48 @@ export default function ActionPlanSection({ plan }: { plan: ActionPlan }) {
         </p>
       </Panel>
     )
+  }
+
+  const counts: Record<ActionPlanFilter, number> = {
+    all: plan.items.length,
+    quick: plan.quickWins.length,
+    strategic: plan.strategic.length,
+  }
+
+  async function copyChecklist() {
+    const text = actionPlanToChecklist(plan, workspaceName)
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(text)
+      } else {
+        throw new Error('clipboard unavailable')
+      }
+    } catch {
+      const textarea = document.createElement('textarea')
+      textarea.value = text
+      textarea.style.position = 'fixed'
+      textarea.style.opacity = '0'
+      document.body.appendChild(textarea)
+      textarea.select()
+      document.execCommand('copy')
+      textarea.remove()
+    }
+    setCopied(true)
+    window.setTimeout(() => setCopied(false), 2000)
+  }
+
+  function downloadCsv() {
+    const blob = new Blob([actionPlanToCsv(plan)], { type: 'text/csv;charset=utf-8;' })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = actionPlanCsvFilename(workspaceName)
+    document.body.appendChild(link)
+    link.click()
+    link.remove()
+    URL.revokeObjectURL(url)
+    setDownloaded(true)
+    window.setTimeout(() => setDownloaded(false), 2000)
   }
 
   return (
@@ -116,20 +177,68 @@ export default function ActionPlanSection({ plan }: { plan: ActionPlan }) {
         </Panel>
       </div>
 
+      <div className="mx-auto mb-4 flex max-w-[900px] flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filter actions">
+          {ACTION_PLAN_FILTERS.map((item) => {
+            const active = filter === item.key
+            return (
+              <button
+                key={item.key}
+                type="button"
+                aria-pressed={active}
+                onClick={() => setFilter(item.key)}
+                className={`rounded-full border px-3 py-1.5 font-mono text-[9px] uppercase tracking-widest transition-colors ${
+                  active
+                    ? 'border-brand-ink bg-brand-ink text-white'
+                    : 'border-line bg-white text-txt-muted hover:border-line-strong hover:text-txt-primary'
+                }`}
+              >
+                {item.label} <span className={active ? 'text-lime' : 'text-txt-faint'}>{counts[item.key]}</span>
+              </button>
+            )
+          })}
+        </div>
+
+        <div className="flex flex-wrap gap-2">
+          <Button
+            variant="ghost"
+            className="px-3 py-2 text-[11px]"
+            onClick={copyChecklist}
+            icon={copied ? <IconCheck className="h-3.5 w-3.5" /> : undefined}
+          >
+            {copied ? 'Copied' : 'Copy checklist'}
+          </Button>
+          <Button
+            variant="ghost"
+            className="px-3 py-2 text-[11px]"
+            onClick={downloadCsv}
+            icon={<IconDownload className="h-3.5 w-3.5" />}
+          >
+            {downloaded ? 'Downloaded' : 'Download CSV'}
+          </Button>
+        </div>
+      </div>
+
       <div className="mx-auto max-w-[900px]">
         <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
           <div>
-            <div className="font-mono text-[10px] uppercase tracking-widest text-brand-glow">Ranked 1 to 5</div>
+            <div className="font-mono text-[10px] uppercase tracking-widest text-brand-glow">
+              Ranked 1 to {plan.items.length}
+            </div>
             <h3 className="mt-1 font-display text-lg text-txt-primary">Top actions</h3>
           </div>
           <span className="font-mono text-[10px] uppercase tracking-widest text-txt-faint">
-            Quick wins and strategic fixes in ranking order
+            {visible.length} of {plan.items.length} shown
           </span>
         </div>
         <div className="space-y-3">
-          {plan.items.map((action, i) => (
-            <ActionCard key={action.signalKey} action={action} index={i} onDrill={open} />
-          ))}
+          {visible.length > 0 ? (
+            visible.map((action, i) => (
+              <ActionCard key={action.signalKey} action={action} index={i} onDrill={open} />
+            ))
+          ) : (
+            <Panel className="p-4 text-[12px] text-txt-muted">No actions in this view.</Panel>
+          )}
         </div>
       </div>
 

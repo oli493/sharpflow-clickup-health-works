@@ -244,7 +244,7 @@ export default function ReportView({
         <section id="action-plan" className="mt-16 scroll-mt-[150px]">
           <SectionHeading index="04" title="Action Plan" hint="Top five actions from the findings" />
           <div className="mt-7">
-            <ActionPlanSection plan={actionPlan} />
+            <ActionPlanSection plan={actionPlan} workspaceName={result.workspaceName} />
           </div>
         </section>
 
